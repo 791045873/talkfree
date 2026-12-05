@@ -72,6 +72,33 @@ export interface SessionRecord {
   ttsCacheKey: string;
   voice: string;
   createdAt: number;
+  /** 缺省视为 'topic'，兼容旧数据。 */
+  mode?: 'topic' | 'story';
+  storyThreadId?: string;
+  sceneId?: string;
+}
+
+export interface StoryThread {
+  id: string;
+  rootSceneId: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface StoryScene {
+  id: string;
+  threadId: string;
+  source: 'builtin' | 'generated';
+  builtinSceneId?: string;
+  /** 内置图：/scenes/...；生成图：腾讯云 COS 公网 URL */
+  imageUrl: string;
+  /** 生成图在 COS 的 Key，便于删除/迁移 */
+  imageKey?: string;
+  prompt?: string;
+  referenceSceneIds?: string[];
+  parentSceneId?: string;
+  createdAt: number;
 }
 
 export interface AudioCacheRecord {

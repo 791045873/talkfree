@@ -1,11 +1,12 @@
 # 口语搭子 · Spoken English
 
-一个**纯前端、移动端优先**的英语口语练习 Web App：说一句或打一句英文，语音会先经 MiMo ASR 转写，文字则直接进入 MiMo LLM 纠错并回复，再由 MiMo TTS 读出来。所有练习记录、话题、语音缓存和 API Key 都只保存在浏览器本地，没有后端。
+一个**移动端优先**的英语口语练习 Web App：说一句或打一句英文，语音会先经 ASR 转写，文字则进入 LLM 纠错并回复，再由 TTS 读出来。原有话题练习仍可直接调用 MiMo；故事模式、语音代理和图片生成已迁移到本地 Node 服务，通过服务端调用 DeepSeek / MiMo / Cobaba。练习记录和语音缓存保存在浏览器 IndexedDB。
 
 **在线体验**：<https://talk-pal-free.vercel.app/>
 
 - 技术栈：Vite + React 18 + TypeScript + Tailwind CSS 3
-- 存储：IndexedDB（Dexie）+ localStorage
+- 本地服务：Node.js + Fastify + TypeScript
+- 存储：IndexedDB（Dexie）+ localStorage；生成图片存腾讯云 COS
 - 录音：MediaRecorder，录音后自动转成 16 kHz 单声道 WAV 再发给 ASR
 - 图标：lucide-react
 
@@ -20,11 +21,26 @@ npm install
 npm run dev
 ```
 
-打开终端输出的地址（默认 `http://localhost:5173`）。生产构建：
+故事模式和本地服务需要同时启动后端。先准备根目录 `.env`（可参考 `.env.example`），然后：
+
+```bash
+npm install --prefix server
+npm run dev:server
+```
+
+另开一个终端：
+
+```bash
+npm run dev
+```
+
+打开终端输出的地址（默认 `http://localhost:5173`）。Vite 会把 `/api` 代理到 `http://localhost:8787`。
+
+生产构建：
 
 ```bash
 npm run build
-npm run preview
+npm run build:server
 ```
 
 > 如果 `npm install` 后缺少 `vite` / `tailwindcss`（某些机器全局配置了 `omit=dev`），执行：
@@ -39,6 +55,23 @@ npm run preview
 3. 只在桌面 Chrome 的 localhost 上先体验。
 
 Vite 已配置 `host: true`，同一 Wi-Fi 下可直接访问（但录音仍需 HTTPS）。
+
+---
+
+## 故事模式（开发中）
+
+「故事」Tab 是一个轻量的看图讲故事模式：
+
+- 用户自己从内置场景中选一张图片；
+- 页面给一句固定提示，用户先说第一句；
+- AI 只做语法、用词、搭配和自然度纠错，不判断故事是否与图片相关、是否符合现实逻辑；
+- 对话可以无限继续，历史页可继续聊；
+- 用户可以说“接下来发生什么”，再主动点「生成下一幕」，由 Cobaba `gpt-image-2` 生成新场景，后端转存腾讯云 COS。
+
+访问口令、模型 Key 和 COS Key 都只在服务端 `.env` 中配置。详见：
+
+- `docs/story-mode-plan.md`
+- `docs/backend-multimodel-plan.md`
 
 ---
 

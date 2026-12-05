@@ -15,6 +15,8 @@ interface PracticeChatProps {
   openingText?: string;
   openingTranslation?: string;
   voice?: string;
+  ttsMode?: 'mimo' | 'backend';
+  showNextHint?: boolean;
 }
 
 /** 连续的对话记录：你的消息靠右，AI 回复靠左，不做轮次分组。 */
@@ -27,6 +29,8 @@ export function PracticeChat({
   openingText,
   openingTranslation,
   voice,
+  ttsMode = 'mimo',
+  showNextHint = true,
 }: PracticeChatProps) {
   return (
     <div className="space-y-3">
@@ -40,6 +44,7 @@ export function PracticeChat({
               label="AI 开场"
               hideAvatar
               collapsibleTranslation
+              ttsMode={ttsMode}
             />
           </div>
         </div>
@@ -51,6 +56,8 @@ export function PracticeChat({
           round={round}
           autoPlay={round.createdAt === autoPlayKey}
           onAutoPlayed={onAutoPlayed}
+          ttsMode={ttsMode}
+          showNextHint={showNextHint}
         />
       ))}
 
@@ -100,9 +107,11 @@ interface ChatExchangeProps {
   round: SessionRecord;
   autoPlay: boolean;
   onAutoPlayed: () => void;
+  ttsMode: 'mimo' | 'backend';
+  showNextHint: boolean;
 }
 
-function ChatExchange({ round, autoPlay, onAutoPlayed }: ChatExchangeProps) {
+function ChatExchange({ round, autoPlay, onAutoPlayed, ttsMode, showNextHint }: ChatExchangeProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasCorrections = round.corrections.length > 0;
 
@@ -165,11 +174,12 @@ function ChatExchange({ round, autoPlay, onAutoPlayed }: ChatExchangeProps) {
             collapsibleTranslation
             autoPlay={autoPlay}
             onAutoPlayed={onAutoPlayed}
+            ttsMode={ttsMode}
           />
         </div>
       </div>
 
-      {round.nextHintZh && (
+      {showNextHint && round.nextHintZh && (
         <div className="flex justify-start animate-fade-up">
           <div className="flex max-w-[94%] items-start gap-1.5 rounded-xl bg-surface2 px-2.5 py-1.5">
             <Lightbulb className="mt-[3px] size-3 shrink-0 text-brand" />

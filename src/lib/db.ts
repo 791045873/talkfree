@@ -3,6 +3,8 @@ import type {
   AudioCacheRecord,
   QueuedTopic,
   SessionRecord,
+  StoryScene,
+  StoryThread,
   TopicRecord,
   UsageRecord,
 } from '../types';
@@ -15,6 +17,8 @@ class SpokenEnglishDB extends Dexie {
   sessions!: Table<SessionRecord, number>;
   audioCache!: Table<AudioCacheRecord, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  storyThreads!: Table<StoryThread, string>;
+  storyScenes!: Table<StoryScene, string>;
 
   constructor() {
     super('spoken-english');
@@ -23,6 +27,14 @@ class SpokenEnglishDB extends Dexie {
       sessions: '++id, dateKey, topicId, createdAt',
       audioCache: 'key, createdAt',
       meta: 'key',
+    });
+    this.version(2).stores({
+      topics: 'dateKey, createdAt',
+      sessions: '++id, dateKey, topicId, createdAt, storyThreadId',
+      audioCache: 'key, createdAt',
+      meta: 'key',
+      storyThreads: 'id, createdAt, updatedAt',
+      storyScenes: 'id, threadId, createdAt',
     });
   }
 }
@@ -141,13 +153,64 @@ export async function getTotalUsage(): Promise<UsageRecord> {
   return normalizeUsage(value);
 }
 
+export async function createStoryThread(input: {
+  id: string;
+  rootSceneId: string;
+  title: string;
+  createdAt: number;
+}): Promise<StoryThread> {
+  const thread: StoryThread = {
+    ...input,
+    updatedAt: input.createdAt,
+  };
+  await db.storyThreads.put(thread);
+  return thread;
+}
+
+export async function getStoryThread(id: string): Promise<StoryThread | undefined> {
+  return db.storyThreads.get(id);
+}
+
+export async function listStoryThreads(): Promise<StoryThread[]> {
+  return db.storyThreads.orderBy('updatedAt').reverse().toArray();
+}
+
+export async function touchStoryThread(id: string, updatedAt = Date.now()): Promise<void> {
+  const thread = await db.storyThreads.get(id);
+  if (!thread) return;
+  await db.storyThreads.put({ ...thread, updatedAt });
+}
+
+export async function addStoryScene(scene: StoryScene): Promise<void> {
+  await db.storyScenes.put(scene);
+}
+
+export async function getStoryScenes(threadId: string): Promise<StoryScene[]> {
+  return db.storyScenes.where('threadId').equals(threadId).sortBy('createdAt');
+}
+
+export async function getStoryMessages(threadId: string): Promise<SessionRecord[]> {
+  return db.sessions.where('storyThreadId').equals(threadId).sortBy('createdAt');
+}
+
+export async function getLatestStoryScene(threadId: string): Promise<StoryScene | undefined> {
+  const scenes = await getStoryScenes(threadId);
+  return scenes[scenes.length - 1];
+}
+
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', db.topics, db.sessions, db.audioCache, db.meta, async () => {
-    await Promise.all([
-      db.topics.clear(),
-      db.sessions.clear(),
-      db.audioCache.clear(),
-      db.meta.clear(),
-    ]);
-  });
+  await db.transaction(
+    'rw',
+    [db.topics, db.sessions, db.audioCache, db.meta, db.storyThreads, db.storyScenes],
+    async () => {
+      await Promise.all([
+        db.topics.clear(),
+        db.sessions.clear(),
+        db.audioCache.clear(),
+        db.meta.clear(),
+        db.storyThreads.clear(),
+        db.storyScenes.clear(),
+      ]);
+    },
+  );
 }

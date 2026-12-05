@@ -542,7 +542,7 @@ GET /api/jobs/job_abc123
     "height": 1024,
     "mimeType": "image/webp"
   },
-  "meta": { "provider": "cobaba", "model": "gpt-image-2", "latencyMs": 18200 }
+  "meta": { "provider": "cobaba", "model": "gpt-image-2", "latencyMs": 49028 }
 }
 ```
 
@@ -598,7 +598,7 @@ GET /api/jobs/job_abc123
 
 ### 6.3 任务模型
 
-图片生成通常 10-30 秒，不建议用一个长 HTTP 请求硬等。
+图片生成通常 30 秒到 3 分钟（实测单参考图约 50 秒，双参考图可能接近 3 分钟），不建议用一个长 HTTP 请求硬等。
 
 Cobaba 支持 `replyType: "async"`，因此后端任务分两层：
 

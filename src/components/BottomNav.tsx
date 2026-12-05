@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { History, Lightbulb, Settings2, Speech, type LucideIcon } from 'lucide-react';
+import { BookOpen, History, Lightbulb, Settings2, Speech, type LucideIcon } from 'lucide-react';
 import type { Route } from '../hooks/useHashRoute';
 import { classNames } from '../lib/utils';
 
 const ITEMS: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: 'today', label: '今日', icon: Lightbulb },
   { route: 'practice', label: '练习', icon: Speech },
+  { route: 'story', label: '故事', icon: BookOpen },
   { route: 'history', label: '历史', icon: History },
   { route: 'settings', label: '设置', icon: Settings2 },
 ];
@@ -44,7 +45,7 @@ export function BottomNav({ route, navigate }: BottomNavProps) {
         <div className="relative">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1 grid grid-cols-4"
+            className="pointer-events-none absolute inset-x-0 top-1 grid grid-cols-5"
           >
             <div
               className="col-start-1 row-start-1 flex h-7 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
@@ -54,7 +55,7 @@ export function BottomNav({ route, navigate }: BottomNavProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-4">
+          <div className="grid grid-cols-5">
             {ITEMS.map((item) => {
               const active = route === item.route;
               const Icon = item.icon;

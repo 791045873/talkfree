@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export const ROUTES = ['today', 'practice', 'history', 'settings'] as const;
+export const ROUTES = ['today', 'practice', 'story', 'history', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
 function readRoute(): Route {

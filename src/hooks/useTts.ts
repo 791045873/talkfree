@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, getOrCreateTtsBlob } from '../lib/api';
+import { getOrCreateStoryTtsBlob } from '../lib/backend';
 import { useSettings } from './useSettings';
 
 export type TtsStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+export type TtsMode = 'mimo' | 'backend';
 
-export function useTtsPlayer() {
+export function useTtsPlayer(mode: TtsMode = 'mimo') {
   const { settings } = useSettings();
   const [status, setStatus] = useState<TtsStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,10 @@ export function useTtsPlayer() {
       loadingRef.current = true;
       setStatus('loading');
       try {
-        const blob = await getOrCreateTtsBlob(settings.apiKey, text, voice);
+        const blob =
+          mode === 'backend'
+            ? await getOrCreateStoryTtsBlob(text, voice)
+            : await getOrCreateTtsBlob(settings.apiKey, text, voice);
         if (!mountedRef.current) return;
 
         cleanupAudio();
@@ -100,7 +105,7 @@ export function useTtsPlayer() {
         loadingRef.current = false;
       }
     },
-    [cleanupAudio, settings.apiKey],
+    [cleanupAudio, settings.apiKey, mode],
   );
 
   const toggle = useCallback(

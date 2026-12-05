@@ -6,6 +6,7 @@ import { PracticeProvider } from './hooks/usePractice';
 import { useHashRoute } from './hooks/useHashRoute';
 import { TodayPage } from './pages/TodayPage';
 import { PracticePage } from './pages/PracticePage';
+import { StoryPage } from './pages/StoryPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -20,6 +21,7 @@ export default function App() {
             <div className="app-pattern mx-auto min-h-dvh w-full max-w-[520px] px-4 pb-28 pt-safe">
               {route === 'today' && <TodayPage navigate={navigate} />}
               {route === 'practice' && <PracticePage navigate={navigate} />}
+              {route === 'story' && <StoryPage />}
               {route === 'history' && <HistoryPage navigate={navigate} />}
               {route === 'settings' && <SettingsPage />}
             </div>
