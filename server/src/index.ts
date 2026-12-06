@@ -9,6 +9,7 @@ import { AppError } from './lib/errors.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerModelRoutes } from './routes/models.js';
 import { registerStoryRoutes } from './routes/story.js';
+import { registerPracticeRoutes } from './routes/practice.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import { registerAudioRoutes } from './routes/audio.js';
 
@@ -38,6 +39,7 @@ app.get('/api/health', async () => ({
 await app.register(registerAuthRoutes);
 await app.register(registerModelRoutes);
 await app.register(registerStoryRoutes);
+await app.register(registerPracticeRoutes);
 await app.register(registerJobRoutes);
 await app.register(registerAudioRoutes);
 

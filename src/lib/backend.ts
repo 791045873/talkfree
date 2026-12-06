@@ -1,4 +1,4 @@
-import type { CorrectionResult } from '../types';
+import type { CorrectionResult, TopicDraft } from '../types';
 import { getTtsBlob, putTtsBlob } from './db';
 import { ttsCacheKey } from './utils';
 
@@ -22,6 +22,12 @@ export class BackendError extends Error {
     this.code = code;
     this.retryable = retryable;
   }
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof BackendError) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return '出了点问题，请稍后重试。';
 }
 
 async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -85,6 +91,41 @@ export async function correctAndReplyStory(input: {
   utterance: string;
 }): Promise<CorrectionResult> {
   return backendJson<CorrectionResult>('/story/correct-and-reply', input);
+}
+
+export async function correctAndReplyPractice(input: {
+  topic: string;
+  history: StoryHistoryMessage[];
+  utterance: string;
+  guidanceEnabled?: boolean;
+  openingHints?: string[];
+  previousHints?: string[];
+}): Promise<CorrectionResult> {
+  return backendJson<CorrectionResult>('/practice/correct-and-reply', input);
+}
+
+export async function generateTopicBatch(
+  recentlyUsed: string[],
+  queued: string[],
+  count = 8,
+): Promise<TopicDraft[]> {
+  const data = await backendJson<{ topics: TopicDraft[] }>('/topics/batch', {
+    recentlyUsed,
+    queued,
+    count,
+  });
+  return data.topics;
+}
+
+export async function generateCustomTopic(
+  keyword: string,
+  usedTitles: string[] = [],
+): Promise<TopicDraft> {
+  const data = await backendJson<{ topic: TopicDraft }>('/topics/custom', {
+    keyword,
+    usedTitles,
+  });
+  return data.topic;
 }
 
 export interface NextSceneExtraction {
@@ -181,3 +222,7 @@ export async function getOrCreateStoryTtsBlob(text: string, voice: string): Prom
   await putTtsBlob(key, blob, { voice, text });
   return blob;
 }
+
+/** 话题练习沿用的别名，避免调用方再区分 story / practice。 */
+export const transcribeAudio = transcribeStoryAudio;
+export const getOrCreateTtsBlob = getOrCreateStoryTtsBlob;

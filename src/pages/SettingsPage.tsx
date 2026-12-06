@@ -2,14 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  Eye,
-  EyeOff,
   ExternalLink,
   Gauge,
   Github,
   Info,
-  KeyRound,
   Lightbulb,
+  LogOut,
   Monitor,
   Moon,
   PlayCircle,
@@ -19,9 +17,9 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { ThemeMode, UsageRecord } from '../types';
-import { API_BASE_URL, MODELS } from '../config/models';
 import { clearAllData, getTotalUsage, getUsage } from '../lib/db';
 import { calculateUsageCost, formatMoney, formatSeconds } from '../lib/pricing';
+import { useAuth } from '../hooks/useAuth';
 import { useSettings } from '../hooks/useSettings';
 import { useToast } from '../components/Toast';
 import { PageHeader } from '../components/PageHeader';
@@ -58,10 +56,9 @@ function formatAsrUsage(usage: UsageRecord): string {
 
 export function SettingsPage() {
   const { settings, updateSettings, resetSettings } = useSettings();
+  const { logout } = useAuth();
   const toast = useToast();
 
-  const [keyDraft, setKeyDraft] = useState(settings.apiKey);
-  const [showKey, setShowKey] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [themeTouched, setThemeTouched] = useState(false);
@@ -95,13 +92,6 @@ export function SettingsPage() {
   const todayCost = useMemo(() => calculateUsageCost(todayUsage), [todayUsage]);
   const totalCost = useMemo(() => calculateUsageCost(totalUsage), [totalUsage]);
 
-  const saveKey = () => {
-    const trimmed = keyDraft.trim();
-    updateSettings({ apiKey: trimmed });
-    setKeyDraft(trimmed);
-    toast(trimmed ? 'API Key 已保存在本地' : '已清除 API Key', 'success');
-  };
-
   const clearData = async () => {
     if (clearing) return;
     setClearing(true);
@@ -111,7 +101,6 @@ export function SettingsPage() {
         .filter((key) => key.startsWith('spoken-english'))
         .forEach((key) => localStorage.removeItem(key));
       resetSettings();
-      setKeyDraft('');
       setConfirmOpen(false);
       toast('本地数据已清除，话题会重新生成', 'success');
     } catch {
@@ -125,56 +114,30 @@ export function SettingsPage() {
     <div ref={rootRef} style={{ paddingTop: contentPad }}>
       <div ref={headerRef} className="fixed inset-x-0 top-0 z-30">
         <div className="fade-header relative pt-safe mx-auto w-full max-w-[520px] px-4">
-          <PageHeader title="设置" subtitle="Key 和练习数据都只留在本机浏览器" />
+          <PageHeader title="设置" subtitle="练习数据留在本机，模型调用经过服务端" />
         </div>
       </div>
 
       <Section
-        title="MiMo API Key"
-        description="所有请求直接发往 api.xiaomimimo.com，不经过任何第三方服务器。"
-        icon={KeyRound}
+        title="访问与模型"
+        description="模型调用由服务端代理；浏览器不再保存任何厂商 Key。"
+        icon={ShieldCheck}
       >
-        <div className="relative">
-          <input
-            type={showKey ? 'text' : 'password'}
-            value={keyDraft}
-            onChange={(event) => setKeyDraft(event.target.value)}
-            placeholder="粘贴你的 MiMo API Key"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            className="min-h-[48px] w-full rounded-2xl border border-line bg-surface2 px-3.5 pr-14 text-[13.5px] text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-soft"
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey((value) => !value)}
-            aria-label={showKey ? '隐藏 Key' : '显示 Key'}
-            className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted active:bg-surface"
-          >
-            {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
+        <div className="rounded-2xl border border-line bg-surface2 px-3.5 py-3 text-[12px] leading-6 text-muted">
+          <p>文本：DeepSeek V4.1 Flash</p>
+          <p>语音：MiMo ASR / TTS</p>
+          <p>下一幕：Cobaba gpt-image-2</p>
         </div>
-
         <button
           type="button"
-          onClick={saveKey}
-          className="mt-2.5 min-h-[46px] w-full rounded-2xl bg-brand text-[14px] font-semibold text-white transition active:bg-brand-strong dark:text-[#1a1830]"
+          onClick={() => {
+            void logout().then(() => toast('已退出登录', 'success'));
+          }}
+          className="mt-2.5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-[13.5px] font-medium text-ink transition active:bg-surface2"
         >
-          保存 Key
+          <LogOut className="size-4" />
+          退出登录
         </button>
-
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-muted">Key 以明文保存在 localStorage，仅本机可见。</p>
-          <a
-            href="https://platform.xiaomimimo.com/"
-            target="_blank"
-            rel="noreferrer"
-            className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-brand"
-          >
-            获取 Key
-            <ExternalLink className="size-3" />
-          </a>
-        </div>
       </Section>
 
       <Section
@@ -362,19 +325,20 @@ export function SettingsPage() {
           清除本地数据并重置
         </button>
         <p className="mt-2.5 text-[11px] leading-5 text-muted">
-          会删除 IndexedDB 里的练习记录、话题和语音缓存，以及浏览器里的 API Key 与偏好设置。
+          会删除 IndexedDB 里的练习记录、话题和语音缓存，以及浏览器里的偏好设置；不会删除 COS 上已生成的图片。
         </p>
       </Section>
 
       <Section title="接口信息" icon={Info}>
         <dl className="space-y-2 text-[11.5px]">
-          <InfoRow label="Base URL" value={API_BASE_URL} />
-          <InfoRow label="ASR" value={MODELS.asr} />
-          <InfoRow label="LLM" value={MODELS.llm} />
-          <InfoRow label="TTS" value={MODELS.tts} />
+          <InfoRow label="前端" value="Vite + React" />
+          <InfoRow label="服务端" value="Node.js + Fastify" />
+          <InfoRow label="文本" value="DeepSeek deepseek-flash" />
+          <InfoRow label="图片" value="Cobaba gpt-image-2" />
+          <InfoRow label="语音" value="MiMo ASR / TTS" />
         </dl>
         <p className="mt-3 text-[11px] leading-5 text-muted">
-          ASR 请求会把录音转成 16kHz 单声道 WAV，再以 base64 发送。若官方格式调整，请以 MiMo 文档为准。
+          模型调用统一经过服务端 `/api`，浏览器不再保存厂商 Key；访问口令通过 HttpOnly Cookie 保持登录。
         </p>
       </Section>
 
@@ -400,7 +364,7 @@ export function SettingsPage() {
       <ConfirmDialog
         open={confirmOpen}
         title="清除所有本地数据？"
-        description="练习记录、语音缓存、话题、API Key 和偏好设置都会被删除，且无法恢复。"
+        description="练习记录、语音缓存、话题和偏好设置都会被删除，且无法恢复。"
         confirmLabel={clearing ? '清除中…' : '确认清除'}
         destructive
         onConfirm={() => void clearData()}

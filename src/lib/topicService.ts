@@ -1,4 +1,4 @@
-import { generateCustomTopic, generateTopicBatch } from './api';
+import { generateCustomTopic, generateTopicBatch } from './backend';
 import {
   db,
   getTodayTopic,
@@ -99,8 +99,7 @@ function filterBatch(
 }
 
 /** Generate a batch in the background and append to the queue. */
-async function refillQueue(apiKey: string): Promise<void> {
-  if (!apiKey.trim()) return;
+async function refillQueue(): Promise<void> {
   if (refillPromise) return refillPromise;
 
   refillPromise = (async () => {
@@ -108,7 +107,6 @@ async function refillQueue(apiKey: string): Promise<void> {
       const recent = await recentTopics();
       const queue = await getTopicQueue();
       const drafts = await generateTopicBatch(
-        apiKey,
         recent.map(describeTopic),
         queue.map(describeTopic),
         BATCH_SIZE,
@@ -135,14 +133,13 @@ async function refillQueue(apiKey: string): Promise<void> {
 }
 
 /** Keep a buffer in the queue so the next days need no LLM wait. */
-function maybePrefillQueue(apiKey: string): void {
-  if (!apiKey.trim()) return;
+function maybePrefillQueue(): void {
   void (async () => {
     const queue = await getTopicQueue();
     // 只统计带引导提示的条目：旧数据里的条目会被消费时丢弃，不该撑起缓冲。
     const usable = queue.filter((item) => item.hints_zh?.length).length;
     if (usable <= PREFILL_THRESHOLD) {
-      await refillQueue(apiKey);
+      await refillQueue();
     }
   })();
 }
@@ -218,11 +215,11 @@ async function fallbackTodayTopic(
 }
 
 /** 每天首次打开时取一个话题：优先从队列消费，队列空时再生成。 */
-export async function ensureTodayTopic(apiKey: string): Promise<TopicResult> {
+export async function ensureTodayTopic(): Promise<TopicResult> {
   const dateKey = toDateKey();
   const existing = await getTodayTopic(dateKey);
   if (existing) {
-    maybePrefillQueue(apiKey);
+    maybePrefillQueue();
     return { topic: existing };
   }
 
@@ -230,23 +227,16 @@ export async function ensureTodayTopic(apiKey: string): Promise<TopicResult> {
   if (pending) return pending;
 
   const promise = (async (): Promise<TopicResult> => {
-    if (!apiKey.trim()) {
-      return {
-        topic: await fallbackTodayTopic(dateKey),
-        warning: '未填写 API Key，先使用内置话题。填写后可让 AI 生成更贴合的话题。',
-      };
-    }
-
     const consumed = await consumeQueuedTopic(dateKey);
     if (consumed) {
-      maybePrefillQueue(apiKey);
+      maybePrefillQueue();
       return { topic: consumed };
     }
 
-    await refillQueue(apiKey);
+    await refillQueue();
     const retried = await consumeQueuedTopic(dateKey);
     if (retried) {
-      maybePrefillQueue(apiKey);
+      maybePrefillQueue();
       return { topic: retried };
     }
 
@@ -264,28 +254,20 @@ export async function ensureTodayTopic(apiKey: string): Promise<TopicResult> {
 
 /** 「换一个」：直接消费队列里的下一个话题；没有队列时才生成。 */
 export async function regenerateTodayTopic(
-  apiKey: string,
   current?: TopicRecord | null,
 ): Promise<TopicResult> {
   const dateKey = toDateKey();
 
-  if (!apiKey.trim()) {
-    return {
-      topic: await fallbackTodayTopic(dateKey, current),
-      warning: '未填写 API Key，先使用内置话题。填写后可让 AI 生成更贴合的话题。',
-    };
-  }
-
   const consumed = await consumeQueuedTopic(dateKey);
   if (consumed) {
-    maybePrefillQueue(apiKey);
+    maybePrefillQueue();
     return { topic: consumed };
   }
 
-  await refillQueue(apiKey);
+  await refillQueue();
   const retried = await consumeQueuedTopic(dateKey);
   if (retried) {
-    maybePrefillQueue(apiKey);
+    maybePrefillQueue();
     return { topic: retried };
   }
 
@@ -297,7 +279,6 @@ export async function regenerateTodayTopic(
 
 /** 根据用户输入的关键词生成今天的话题；失败时抛错，不回退到内置话题。 */
 export async function generateCustomTodayTopic(
-  apiKey: string,
   keyword: string,
   current?: TopicRecord | null,
 ): Promise<TopicResult> {
@@ -307,7 +288,7 @@ export async function generateCustomTodayTopic(
     .map(describeTopic)
     .slice(-RECENT_TOPIC_LIMIT);
 
-  const topic = await generateCustomTopic(apiKey, keyword, used);
+  const topic = await generateCustomTopic(keyword, used);
 
   const record: TopicRecord = {
     dateKey,
@@ -317,6 +298,6 @@ export async function generateCustomTodayTopic(
     createdAt: Date.now(),
   };
   await saveTodayTopic(record);
-  maybePrefillQueue(apiKey);
+  maybePrefillQueue();
   return { topic: record };
 }

@@ -15,7 +15,6 @@ interface PracticeChatProps {
   openingText?: string;
   openingTranslation?: string;
   voice?: string;
-  ttsMode?: 'mimo' | 'backend';
   showNextHint?: boolean;
 }
 
@@ -29,7 +28,6 @@ export function PracticeChat({
   openingText,
   openingTranslation,
   voice,
-  ttsMode = 'mimo',
   showNextHint = true,
 }: PracticeChatProps) {
   return (
@@ -44,7 +42,6 @@ export function PracticeChat({
               label="AI 开场"
               hideAvatar
               collapsibleTranslation
-              ttsMode={ttsMode}
             />
           </div>
         </div>
@@ -56,7 +53,6 @@ export function PracticeChat({
           round={round}
           autoPlay={round.createdAt === autoPlayKey}
           onAutoPlayed={onAutoPlayed}
-          ttsMode={ttsMode}
           showNextHint={showNextHint}
         />
       ))}
@@ -107,11 +103,10 @@ interface ChatExchangeProps {
   round: SessionRecord;
   autoPlay: boolean;
   onAutoPlayed: () => void;
-  ttsMode: 'mimo' | 'backend';
   showNextHint: boolean;
 }
 
-function ChatExchange({ round, autoPlay, onAutoPlayed, ttsMode, showNextHint }: ChatExchangeProps) {
+function ChatExchange({ round, autoPlay, onAutoPlayed, showNextHint }: ChatExchangeProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const hasCorrections = round.corrections.length > 0;
 
@@ -174,8 +169,7 @@ function ChatExchange({ round, autoPlay, onAutoPlayed, ttsMode, showNextHint }: 
             collapsibleTranslation
             autoPlay={autoPlay}
             onAutoPlayed={onAutoPlayed}
-            ttsMode={ttsMode}
-          />
+            />
         </div>
       </div>
 

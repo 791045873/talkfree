@@ -4,7 +4,6 @@ import { DEFAULT_VOICE } from '../config/voices';
 export const SETTINGS_KEY = 'spoken-english:settings';
 
 export const DEFAULT_SETTINGS: Settings = {
-  apiKey: '',
   voice: DEFAULT_VOICE,
   theme: 'system',
   autoPlay: true,
@@ -17,7 +16,6 @@ export function loadSettings(): Settings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       voice: typeof parsed.voice === 'string' ? parsed.voice : DEFAULT_VOICE,
       theme: isTheme(parsed.theme) ? parsed.theme : 'system',
       autoPlay: typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : true,

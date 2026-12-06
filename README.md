@@ -75,20 +75,43 @@ Vite 已配置 `host: true`，同一 Wi-Fi 下可直接访问（但录音仍需 
 
 ---
 
-## 配置 MiMo API Key
+## 配置访问口令与模型 Key
 
-1. 打开 MiMo 平台：<https://platform.xiaomimimo.com/>（首次 API 调用文档：<https://mimo.mi.com/docs/en-US/quick-start/summary/first-api-call>）。
-2. 在控制台创建 API Key（通常以控制台实际展示为准）。
-3. 回到 App 的「设置」页，粘贴 Key → 保存。
+模型调用已迁移到本地 `server/`。浏览器不再保存厂商 API Key，设置页也不再要求粘贴 Key。
 
-Key 只写入当前浏览器的 `localStorage`（键名 `spoken-english:settings`）。对话、ASR、TTS 请求直接发往：
+在根目录 `.env` 中配置：
 
-```text
-https://api.xiaomimimo.com/v1
-Authorization: Bearer <你的 Key>
+```env
+mimo=...
+deepseek=...
+cobaba=...
+TENCENT_COS_SECRET_ID=...
+TENCENT_COS_SECRET_KEY=...
+TENCENT_COS_REGION=...
+TENCENT_COS_BUCKET=...
+APP_ACCESS_PASSWORD=你的访问口令
+SESSION_SECRET=一段长随机字符串
+PUBLIC_ORIGIN=http://localhost:5173
 ```
 
-不会发送到任何第三方服务器。
+完整模板见 `.env.example`。服务端启动时校验必填项；生产环境必须配置访问口令和 session secret。
+
+---
+
+## 模型调用说明（服务端）
+
+当前分工：
+
+| 能力 | Provider | 模型 |
+| --- | --- | --- |
+| 文本 / 纠错 / 话题 / 故事 | DeepSeek | `deepseek-flash`（V4.1 Flash） |
+| 图片生成 | CobabaAi | `gpt-image-2` |
+| 图片存储 | 腾讯云 COS | `story-scenes/...` |
+| ASR / TTS | MiMo | `mimo-v2.5-asr` / `mimo-v2.5-tts` |
+
+前端只调用同源 `/api/*`，由 `server/` 负责鉴权、模型适配、图片任务和 COS 上传。
+
+> 下面保留的 MiMo 直连说明是早期纯前端版本的实现记录，仅用于参考；当前实际请求路径以 `server/src/providers/` 为准。
 
 ---
 
@@ -104,7 +127,7 @@ Authorization: Bearer <你的 Key>
   3. 重采样为 **16 kHz 单声道 16-bit PCM WAV**；
   4. 转 base64，按官方 Data URL 形式发送。
 
-请求体（前端 `src/lib/api.ts`）：
+请求体（`server/src/providers/mimo.ts`）：
 
 ```json
 {
@@ -129,7 +152,7 @@ Authorization: Bearer <你的 Key>
 识别文本会再经过 `src/lib/transcript.ts` 做一层轻量清理：去掉时间戳、分段编号，并把句首常见的 ASR 数字归一化还原，例如 `1 want to go` → `I want to go`、`0, I forgot` → `Oh, I forgot`；同时会跳过 `1 hour`、`1.5 hours`、`0.5`、`0:30` 等真实数字场景。
 
 > **ASR 请求格式请以官方文档为准**：<https://mimo.mi.com/static/docs/quick-start/usage-guide/audio/Speech-Recognition.md>
-> 若官方以后调整字段，只需修改 `src/lib/api.ts` 的 `transcribeAudio`。
+> 若官方以后调整字段，只需修改 `server/src/providers/mimo.ts` 的 `transcribeMimo`。
 
 ### 2. LLM 纠错 + 回复（一次请求）
 
@@ -183,7 +206,7 @@ Authorization: Bearer <你的 Key>
 
 ### 4. 费用估算
 
-本项目坚持纯前端，不查询账户余额：MiMo 的财务余额接口没有开放浏览器 CORS。余额请直接到 MiMo 控制台查看；设置页只保留按本机用量估算的模型费用：
+本项目仍不提供服务端余额查询：各厂商的财务接口不统一，设置页只保留按本机用量估算的模型费用。余额请直接到对应厂商控制台查看。
 
 - LLM：使用响应里的 `prompt_tokens`、`completion_tokens` 和 `prompt_tokens_details.cached_tokens`，分别按输入、缓存命中、输出计价。
 - ASR：按实际发送的 16kHz WAV 时长（秒）折算，`¥0.5 / 小时`。
@@ -200,7 +223,7 @@ Authorization: Bearer <你的 Key>
 
 - **开场方向**：话题生成时一并产出 2~3 条中文思路（`hints_zh`），随话题记录保存。练习页顶部默认收起，点开才铺开。
 - **每轮提示**：每轮回复后附一句中文 `next_hint_zh`，告诉学习者下一句可以怎么接。它和 `reply_text` 在同一次 LLM 调用里生成，因此**构造上**保证承接（不会出现"AI 问东、提示说西"的断裂）。
-- **硬约束**：只给中文意图，**永远不出现英文示范句、英文关键词或句式模板**。否则用户会照着念，纠错就没事可做了。`src/lib/api.ts` 的 `normalizeHints` / `normalizeRoundHint` 会直接丢弃夹带英文或超长的结果。
+- **硬约束**：只给中文意图，**永远不出现英文示范句、英文关键词或句式模板**。否则用户会照着念，纠错就没事可做了。`server/src/services/practice.ts` 的 `normalizeHints` / `normalizeRoundHint` 会直接丢弃夹带英文或超长的结果。
 
 开关分两层，作用域不同：
 
@@ -251,7 +274,7 @@ IndexedDB 数据库名：`spoken-english`（Dexie，定义在 `src/lib/db.ts`）
 | `audioCache` | `key` | TTS 音频 Blob 及其文本 / 音色 |
 | `meta` | `key` | 用量与计费明细（`usage:*`）以及 AI 话题队列（`topic:queue`，未来几天待用的话题） |
 
-localStorage 只存设置：API Key、音色、主题、自动播放。
+localStorage 只存设置：音色、主题、自动播放、引导开关。
 
 「设置 → 清除本地数据并重置」会清空以上 IndexedDB 表和 `spoken-english:*` 的 localStorage 键。
 
@@ -309,7 +332,7 @@ localStorage 只存设置：API Key、音色、主题、自动播放。
    │  ├─ useStickyBleed.ts     # 固定头部/底栏滚动淡出效果
    │  └─ useTts.ts             # TTS 播放 / 暂停 + 缓存
    ├─ lib/
-   │  ├─ api.ts                # ASR / LLM / TTS 封装、错误映射、JSON 宽松解析
+   │  ├─ backend.ts            # 本地服务 API 客户端、登录、故事/练习请求
    │  ├─ audio.ts              # 转 16k 单声道 WAV、base64、MIME 选择
    │  ├─ db.ts                 # Dexie schema 与读写封装
    │  ├─ dictionary.ts         # 本地词典分片加载 / 中英方向判断 / 查询
@@ -352,7 +375,7 @@ localStorage 只存设置：API Key、音色、主题、自动播放。
   - `'assistant'`（旧版本保存的话题没有该字段，按此处理）：开场白就是 AI 的第一条消息，直接展示在聊天里，并作为 assistant 消息进入 LLM 历史。
 - 每天首次打开 App 时，会从本地话题队列取一个 AI 生成的话题；队列为空或只剩 2 个时，后台一次批量生成 8 个全新话题。
 - 批量生成会把最近 60 个话题的标题、场景和标签作为去重上下文，并在本地再过滤一遍重复或高度相似的话题。
-- 没有 API Key 或批量生成失败时，会从内置话题池取一个最近没用过的场景兜底（页面会提示）。
+- 服务端未配置或批量生成失败时，会从内置话题池取一个最近没用过的场景兜底（页面会提示）。
 - 点「换一个」会立即取队列里的下一个话题；队列为空时才触发生成，正常情况下不需要等 LLM。
 - 话题卡下方还有一行不显眼的入口「想聊别的？输入关键词生成话题」，输入关键词后会让 LLM 生成一个自定义话题，保存为今天的话题并直接替换卡片内容。
 - 内置池子里的兜底话题**没有**中文思路（`TopicPoolItem` 不带 `hints_zh`）：命中兜底时练习页不显示引导区。需要的话给 `TopicPoolItem` 加字段并在 `fallbackTodayTopic` 里透传即可。
@@ -365,7 +388,7 @@ localStorage 只存设置：API Key、音色、主题、自动播放。
    - `GUIDANCE_ON_PROMPT` / `GUIDANCE_OFF_PROMPT`：每轮中文提示的生成规则（承接、不复述、不重复、语气对齐场景）；
    - `TTS_STYLE_INSTRUCTION`：TTS 的语气指令。
 2. `src/types.ts` 的 `CorrectionResult` / `Correction`：前端类型。
-3. `src/lib/api.ts`
+3. `server/src/services/practice.ts`
    - `normalizeCorrections`：字段归一化（新增字段要在这里补）；
    - `correctAndReply`：解析和兜底。
 4. `src/components/CorrectionList.tsx`：渲染；新增类型时，在 `src/config/models.ts` 的 `CORRECTION_TYPE_META` 里加配色与中文标签。
@@ -400,11 +423,11 @@ localStorage 只存设置：API Key、音色、主题、自动播放。
 
 ## 验收清单（逐条说明）
 
-1. **录音 → ASR → 纠错 → TTS 完整流程**：已实现。录音经 Web Audio 转 16 kHz WAV，ASR 结果自动进入 LLM，结果页渲染纠错与 AI 回复，TTS 可播放。使用真实 Key 即可走通；开发时已用 Chrome 假麦克风 + mock API 跑通全流程。
+1. **录音 → ASR → 纠错 → TTS 完整流程**：已实现。录音经 Web Audio 转 16 kHz WAV，ASR 结果自动进入 LLM，结果页渲染纠错与 AI 回复，TTS 可播放。配置好服务端 Key 后即可走通；开发时已用真实 DeepSeek / Cobaba / COS 跑通文本、图片和存储链路。
 2. **同一回复第二次播放不重复请求 TTS**：是。音频 Blob 按 `voice + 文本 hash` 存入 IndexedDB；首次播放触发 1 次 TTS 请求，暂停后再次播放或播放结束后重新播放都直接使用本地音频，不会重复请求。
 3. **纠错 JSON 能被解析并渲染为卡片**：是。兼容纯 JSON、```json 代码块、前后夹杂说明文字；字段非法时归一化，缺失 `reply_text` 会给出友好错误而非崩溃。
 4. **话题每天自动生成一次 + 手动换一个**：是。`topics` 表按本地日期存一条；每日从本地队列取一个 AI 话题，队列只剩 2 个时后台预生成 8 个；「换一个」立即从队列取下一个，不需要等 LLM。
-5. **API 错误友好降级**：是。401/403 提示检查 Key，402 提示余额，429 提示频率/额度，5xx 与网络失败、超时均有中文提示；结果页不会白屏。已验证 401 场景。
+5. **API 错误友好降级**：是。401 提示重新输入访问口令，402 提示余额，429 提示频率/额度，5xx 与网络失败、超时均有中文提示；结果页不会白屏。已验证 401 场景。
 6. **移动端无横向滚动 + 底部导航不遮挡**：是。390px 视口实测 `scrollWidth === clientWidth`；内容区 `pb-28` 并适配 safe-area。
 7. **历史记录刷新不丢、按日期可追溯**：是。每轮结果写入 IndexedDB，刷新/重开浏览器仍在；历史页按日期分组，同一天同一话题的多轮对话合并成一条记录，展开即可逐轮查看原句、纠错和回复并播放，也支持按话题筛选。
 
@@ -414,14 +437,15 @@ localStorage 只存设置：API Key、音色、主题、自动播放。
 
 - **麦克风需要 HTTPS 或 localhost**，局域网 HTTP 地址无法录音。
 - 浏览器自动播放策略可能拦截 AI 回复的自动播放，此时会出现提示，手动点播放即可（也可在设置关闭自动播放）。
-- 对话、ASR、TTS 端点支持浏览器 CORS；MiMo 的财务余额接口不支持，因此本项目不查询余额，需要看余额时请到 MiMo 控制台。
-- 用量是按 API 返回的 LLM tokens + ASR/TTS 估算的前端参考值，实际计费以 MiMo 控制台为准。
-- ASR 官方目前只支持 wav/mp3；如果未来格式变化，请按官方文档调整 `src/lib/api.ts` 和 `src/lib/audio.ts`。
+- 模型调用经过本地服务端；服务端需要配置访问口令、session secret 和各厂商 Key。
+- 用量是按各 API 返回的 tokens / ASR 时长 / TTS 字符估算的参考值，实际计费以各厂商控制台为准。
+- ASR 官方目前只支持 wav/mp3；如果未来格式变化，请按官方文档调整 `server/src/providers/mimo.ts` 和 `src/lib/audio.ts`。
 
 ---
 
 ## 隐私
 
-- 只有录音、对话文本和 TTS 请求会发送给 MiMo 官方 API。
-- 不存在自建服务器、埋点或第三方请求。
-- 所有历史、话题、音频缓存都在本机 IndexedDB；清除浏览器数据或使用设置页的「清除本地数据」即可删除。
+- 录音、对话文本、TTS 请求会经本地服务端转发给对应模型厂商：文本走 DeepSeek，语音走 MiMo，生图走 Cobaba。
+- 故事图片生成后会转存腾讯云 COS；COS Bucket 首版按「公有读私有写」配置，生成图 URL 可被直接访问。
+- 不接入第三方埋点或统计。
+- 历史、话题、TTS 缓存保存在本机 IndexedDB；清除浏览器数据或使用设置页的「清除本地数据」即可删除本地记录（不会自动删除 COS 对象）。

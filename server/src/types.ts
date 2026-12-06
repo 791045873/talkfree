@@ -14,6 +14,22 @@ export interface StoryCorrectionResult {
   reply_translation_zh?: string;
 }
 
+export interface PracticeCorrectionResult extends StoryCorrectionResult {
+  next_hint_zh?: string;
+}
+
+export interface TopicDraft {
+  scene_en: string;
+  title_en: string;
+  title_zh: string;
+  prompt_zh: string;
+  icebreaker_en: string;
+  icebreaker_zh?: string;
+  icebreaker_role?: 'learner' | 'assistant';
+  tags?: string[];
+  hints_zh?: string[];
+}
+
 export interface NextSceneExtraction {
   has_next_event: boolean;
   next_event_zh?: string;

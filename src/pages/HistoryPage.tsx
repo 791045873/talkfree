@@ -224,8 +224,7 @@ export function HistoryPage({ navigate }: HistoryPageProps) {
                     hideAvatar
                     collapsibleTranslation
                     label="AI 回复"
-                    ttsMode="backend"
-                  />
+                          />
                 </div>
               </div>
             ))}

@@ -6,7 +6,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react';
-import { ArrowRight, Keyboard, Mic, Send } from 'lucide-react';
+import { Keyboard, Mic, Send } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { usePractice } from '../hooks/usePractice';
 import { useStickyBleed } from '../hooks/useStickyBleed';
@@ -136,10 +136,6 @@ export function PracticePage({ navigate }: PracticePageProps) {
 
   const handleBeforeStart = () => {
     reportError(null);
-    if (!settings.apiKey) {
-      reportError('还没有填写 MiMo API Key，请先到「设置」页保存 Key。');
-      return false;
-    }
     if (!topic) {
       reportError('今天还没有话题，请回到「今日」页生成后再练习。');
       return false;
@@ -262,17 +258,6 @@ export function PracticePage({ navigate }: PracticePageProps) {
         <div className="mt-4">
           <ErrorBanner message={error} onDismiss={() => reportError(null)} />
         </div>
-      )}
-
-      {!settings.apiKey && (
-        <button
-          type="button"
-          onClick={() => navigate('settings')}
-          className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-[13px] font-medium text-brand"
-        >
-          去设置里填写 MiMo API Key
-          <ArrowRight className="size-3.5" />
-        </button>
       )}
 
       {topic && (

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Flame, KeyRound, Mic, PenLine } from 'lucide-react';
+import { Flame, Mic, PenLine } from 'lucide-react';
 import type { TopicRecord } from '../types';
 import { db } from '../lib/db';
-import { errorMessage } from '../lib/api';
+import { errorMessage } from '../lib/backend';
 import { ensureTodayTopic, generateCustomTodayTopic, regenerateTodayTopic } from '../lib/topicService';
 import { calculateStreak, formatHeaderDate, getGreeting, getGreetingAction, toDateKey } from '../lib/utils';
-import { useSettings } from '../hooks/useSettings';
 import { useToast } from '../components/Toast';
 import { TopicCard } from '../components/TopicCard';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -19,7 +18,6 @@ interface TodayPageProps {
 }
 
 export function TodayPage({ navigate }: TodayPageProps) {
-  const { settings } = useSettings();
   const toast = useToast();
   const dateKey = toDateKey();
 
@@ -66,7 +64,7 @@ export function TodayPage({ navigate }: TodayPageProps) {
     let cancelled = false;
     (async () => {
       try {
-        const result = await ensureTodayTopic(settings.apiKey);
+        const result = await ensureTodayTopic();
         if (cancelled) return;
         setTopic(result.topic);
         setWarning(result.warning ?? null);
@@ -89,7 +87,7 @@ export function TodayPage({ navigate }: TodayPageProps) {
     setRegenerating(true);
     setError(null);
     try {
-      const result = await regenerateTodayTopic(settings.apiKey, topic ?? null);
+      const result = await regenerateTodayTopic(topic ?? null);
       setTopic(result.topic);
       setWarning(result.warning ?? null);
       toast('换好新话题了', 'success');
@@ -98,7 +96,7 @@ export function TodayPage({ navigate }: TodayPageProps) {
     } finally {
       setRegenerating(false);
     }
-  }, [settings.apiKey, topic, toast, regenerating, customGenerating]);
+  }, [topic, toast, regenerating, customGenerating]);
 
   const handleCustomGenerate = useCallback(async () => {
     const keyword = customKeyword.trim();
@@ -106,7 +104,7 @@ export function TodayPage({ navigate }: TodayPageProps) {
     setCustomGenerating(true);
     setError(null);
     try {
-      const result = await generateCustomTodayTopic(settings.apiKey, keyword, topic ?? null);
+      const result = await generateCustomTodayTopic(keyword, topic ?? null);
       setTopic(result.topic);
       setWarning(null);
       setCustomOpen(false);
@@ -117,7 +115,7 @@ export function TodayPage({ navigate }: TodayPageProps) {
     } finally {
       setCustomGenerating(false);
     }
-  }, [customKeyword, customGenerating, regenerating, settings.apiKey, topic, toast]);
+  }, [customKeyword, customGenerating, regenerating, topic, toast]);
 
   const todaySessions = sessions.filter((session) => session.dateKey === dateKey);
   const streak = calculateStreak(sessions.map((session) => session.dateKey));
@@ -158,34 +156,13 @@ export function TodayPage({ navigate }: TodayPageProps) {
         </div>
       </div>
 
-      {!settings.apiKey && (
-        <button
-          type="button"
-          onClick={() => navigate('settings')}
-          className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/80 px-4 py-3 text-left transition active:opacity-80 dark:border-amber-400/20 dark:bg-amber-400/[0.08]"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300">
-            <KeyRound className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12.5px] font-semibold text-ink">
-              还没有填写 MiMo API Key
-            </span>
-            <span className="mt-0.5 block text-[11.5px] text-muted">
-              语音识别和 AI 回复都需要它
-            </span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-muted" />
-        </button>
-      )}
-
       {error && (
         <div className="mb-4">
           <ErrorBanner message={error} onDismiss={() => setError(null)} />
         </div>
       )}
 
-      {warning && settings.apiKey && (
+      {warning && (
         <div className="mb-4 flex items-start gap-2 rounded-2xl border border-line bg-surface2 px-3.5 py-2.5 text-[11.5px] leading-5 text-muted">
           <Info className="mt-0.5 size-3.5 shrink-0" />
           <span>{warning}</span>

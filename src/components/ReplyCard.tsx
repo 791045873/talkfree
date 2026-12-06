@@ -16,7 +16,6 @@ interface ReplyCardProps {
   onAutoPlayed?: () => void;
   hideAvatar?: boolean;
   collapsibleTranslation?: boolean;
-  ttsMode?: 'mimo' | 'backend';
 }
 
 export function ReplyCard({
@@ -29,9 +28,8 @@ export function ReplyCard({
   onAutoPlayed,
   hideAvatar,
   collapsibleTranslation,
-  ttsMode = 'mimo',
 }: ReplyCardProps) {
-  const { status, error, toggle } = useTtsPlayer(ttsMode);
+  const { status, error, toggle } = useTtsPlayer();
   const { settings } = useSettings();
   const autoPlayedRef = useRef(false);
   const [translationOpen, setTranslationOpen] = useState(false);

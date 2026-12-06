@@ -124,7 +124,6 @@ export interface UsageRecord {
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface Settings {
-  apiKey: string;
   voice: string;
   theme: ThemeMode;
   autoPlay: boolean;

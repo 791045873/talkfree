@@ -11,7 +11,11 @@ import {
 import type { PracticeStage, SessionRecord, Settings, TopicRecord } from '../types';
 import { addSession, getSessionsForDate, getTodayTopic, saveTodayTopic } from '../lib/db';
 import { ensureTodayTopic } from '../lib/topicService';
-import { correctAndReply, errorMessage, transcribeAudio } from '../lib/api';
+import {
+  correctAndReplyPractice,
+  errorMessage,
+  transcribeAudio,
+} from '../lib/backend';
 import { convertToWav } from '../lib/audio';
 import { toDateKey, ttsCacheKey } from '../lib/utils';
 import { useSettings } from './useSettings';
@@ -96,7 +100,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
       const dateKey = toDateKey();
       let todayTopic = (await getTodayTopic(dateKey)) ?? null;
       if (!todayTopic) {
-        todayTopic = (await ensureTodayTopic(settingsRef.current.apiKey)).topic;
+        todayTopic = (await ensureTodayTopic()).topic;
       }
       todayTopic = await withGuidanceSnapshot(todayTopic, settingsRef.current.hintsEnabled);
 
@@ -132,10 +136,6 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
       setError('今天还没有话题，请回到「今日」页生成后再练习。');
       return null;
     }
-    if (!currentSettings.apiKey) {
-      setError('还没有填写 MiMo API Key，请先到「设置」页保存 Key。');
-      return null;
-    }
     if (processingRef.current) return null;
 
     processingRef.current = true;
@@ -163,8 +163,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
         history.push({ role: 'assistant', content: round.replyText });
       }
 
-      const response = await correctAndReply({
-        apiKey: currentSettings.apiKey,
+      const response = await correctAndReplyPractice({
         topic: `${currentTopic.title_en} (${currentTopic.scene_en})\n${currentTopic.prompt_zh}`,
         history,
         utterance: userText,
@@ -215,7 +214,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
         try {
           setStage('transcribing');
           const wav = await convertToWav(blob);
-          const userText = await transcribeAudio(context.settings.apiKey, wav);
+          const userText = await transcribeAudio(wav);
           setPendingUserText(userText);
           setStage('thinking');
           await submitUtterance(context.topic, context.settings, userText);

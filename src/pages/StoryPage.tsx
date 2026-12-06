@@ -641,7 +641,6 @@ export function StoryPage() {
             pendingUserText={pendingUserText}
             stage={stage}
             voice={settings.voice}
-            ttsMode="backend"
             showNextHint={false}
           />
         </div>

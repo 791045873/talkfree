@@ -1,13 +1,5 @@
 import type { CorrectionType } from '../types';
 
-export const API_BASE_URL = 'https://api.xiaomimimo.com/v1';
-
-export const MODELS = {
-  asr: 'mimo-v2.5-asr',
-  llm: 'mimo-v2.6-flash',
-  tts: 'mimo-v2.5-tts',
-} as const;
-
 export const RECORDING = {
   maxSeconds: 60,
   minSeconds: 0.6,
