@@ -11,7 +11,6 @@ export function CorrectionList({ corrections }: { corrections: Correction[] }) {
   const addToReview = async (correction: Correction) => {
     const result = await addReviewItem({
       text: correction.corrected,
-      originalText: correction.original,
       reasonZh: correction.reason_zh,
       correctionType: correction.type,
       source: 'correction',

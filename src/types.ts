@@ -105,18 +105,14 @@ export type ReviewSource = 'selection' | 'correction' | 'manual';
 
 export interface ReviewItem {
   id?: number;
-  /** 要复习的单词、短语或句子；纠错条目为 corrected。 */
+  /** 要复习的单词、短语或句子；纠错条目为修正后的表达。 */
   text: string;
-  /** 纠错条目的原句/原片段。 */
-  originalText?: string;
   /** 纠错原因，中文。 */
   reasonZh?: string;
   correctionType?: CorrectionType;
   source: ReviewSource;
-  /** 去重键：同来源 + 同文本 + 同原片段只保留一条。 */
+  /** 去重键：同来源 + 同文本只保留一条。 */
   dedupeKey: string;
-  /** 可选上下文，例如所在页面或原句。 */
-  context?: string;
   createdAt: number;
   reviewedAt?: number;
   reviewCount: number;

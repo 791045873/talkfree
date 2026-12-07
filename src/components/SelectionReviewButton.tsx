@@ -7,7 +7,6 @@ interface SelectionPayload {
   text: string;
   left: number;
   top: number;
-  context?: string;
 }
 
 const MAX_SELECTION_CHARS = 500;
@@ -22,14 +21,6 @@ function isEditableTarget(node: Node | null): boolean {
       'input, textarea, select, [contenteditable="true"], [data-no-review-selection]',
     ),
   );
-}
-
-function selectedContext(node: Node | null): string | undefined {
-  const element = node instanceof Element ? node : node?.parentElement;
-  const block = element?.closest('p, li, article, section, div');
-  const text = block?.textContent?.replace(/\s+/g, ' ').trim();
-  if (!text) return undefined;
-  return text.slice(0, 240);
 }
 
 /** 全局：选中页面文字后浮出「加入复习本」。 */
@@ -74,7 +65,6 @@ export function SelectionReviewButton() {
       text,
       left,
       top,
-      context: selectedContext(anchor),
     });
   }, []);
 
@@ -105,7 +95,6 @@ export function SelectionReviewButton() {
     const result = await addReviewItem({
       text: current.text,
       source: 'selection',
-      context: current.context,
     });
     toast(result.duplicate ? '这条已经在复习本里了' : '已加入复习本', 'success');
   };

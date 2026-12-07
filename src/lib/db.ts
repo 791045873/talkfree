@@ -210,32 +210,32 @@ export async function getLatestStoryScene(threadId: string): Promise<StoryScene 
   return scenes[scenes.length - 1];
 }
 
-function reviewDedupeKey(source: ReviewSource, text: string, originalText?: string): string {
+function reviewDedupeKey(source: ReviewSource, text: string): string {
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
-  return `${source}|${normalize(text)}|${normalize(originalText ?? '')}`;
+  return `${source}|${normalize(text)}`;
 }
 
 export async function addReviewItem(input: {
   text: string;
   source: ReviewSource;
-  originalText?: string;
   reasonZh?: string;
   correctionType?: ReviewItem['correctionType'];
-  context?: string;
 }): Promise<{ item: ReviewItem; duplicate: boolean }> {
   const text = input.text.trim();
-  const dedupeKey = reviewDedupeKey(input.source, text, input.originalText);
-  const existing = await db.reviewItems.where('dedupeKey').equals(dedupeKey).first();
+  const dedupeKey = reviewDedupeKey(input.source, text);
+  const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const existing = (await db.reviewItems.toArray()).find(
+    (item) =>
+      item.source === input.source && normalize(item.text) === normalize(text),
+  );
   if (existing) {
     return { item: existing, duplicate: true };
   }
   const item: ReviewItem = {
     text,
     source: input.source,
-    originalText: input.originalText?.trim() || undefined,
     reasonZh: input.reasonZh?.trim() || undefined,
     correctionType: input.correctionType,
-    context: input.context?.trim() || undefined,
     dedupeKey,
     createdAt: Date.now(),
     reviewCount: 0,
@@ -264,6 +264,10 @@ export async function toggleReviewItemReviewed(id: number): Promise<void> {
 
 export async function deleteReviewItem(id: number): Promise<void> {
   await db.reviewItems.delete(id);
+}
+
+export async function deleteReviewItems(ids: number[]): Promise<void> {
+  await db.reviewItems.bulkDelete(ids);
 }
 
 export async function clearReviewItems(): Promise<void> {
