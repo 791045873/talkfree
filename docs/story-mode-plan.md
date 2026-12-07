@@ -611,7 +611,7 @@ interface SessionRecord {
 3. 自动生成 `src/data/scenes.generated.ts`，前端使用 COS URL；
 4. `assets/scenes/` 只作为源文件，不参与前端构建。
 
-上线前还需要人工处理部分图片右下角的「AI生成」水印。
+内置图右下角可能带有「AI生成」水印，产品上接受保留，不做自动去除。
 
 元数据极简：
 
