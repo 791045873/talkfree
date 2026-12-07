@@ -49,6 +49,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { EmptyState } from '../components/EmptyState';
 import { HoldToTalk } from '../components/HoldToTalk';
 import { PracticeChat } from '../components/PracticeChat';
+import { DictionaryDrawer } from '../components/DictionaryDrawer';
 import { Spinner } from '../components/Spinner';
 
 type AuthState = 'checking' | 'authenticated' | 'locked';
@@ -568,6 +569,7 @@ export function StoryPage() {
             <ErrorBanner message={error} onDismiss={() => setError(null)} />
           </div>
         )}
+        <DictionaryDrawer />
       </div>
     );
   }
@@ -833,6 +835,8 @@ export function StoryPage() {
           </div>
         </div>
       )}
+
+      <DictionaryDrawer />
     </div>
   );
 }
