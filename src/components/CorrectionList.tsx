@@ -1,9 +1,24 @@
-import { ArrowRight, Check, Sparkles } from 'lucide-react';
+import { ArrowRight, BookmarkPlus, Check, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Correction } from '../types';
 import { CORRECTION_TYPE_META } from '../config/models';
+import { addReviewItem } from '../lib/db';
+import { useToast } from './Toast';
 
 export function CorrectionList({ corrections }: { corrections: Correction[] }) {
+  const toast = useToast();
+
+  const addToReview = async (correction: Correction) => {
+    const result = await addReviewItem({
+      text: correction.corrected,
+      originalText: correction.original,
+      reasonZh: correction.reason_zh,
+      correctionType: correction.type,
+      source: 'correction',
+    });
+    toast(result.duplicate ? '这条纠错已经在复习本里了' : '已加入复习本', 'success');
+  };
+
   if (corrections.length === 0) {
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-400/20 dark:bg-emerald-400/[0.08]">
@@ -43,6 +58,15 @@ export function CorrectionList({ corrections }: { corrections: Correction[] }) {
             </div>
 
             <p className="mt-2 text-[12.5px] leading-5 text-muted">{correction.reason_zh}</p>
+
+            <button
+              type="button"
+              onClick={() => void addToReview(correction)}
+              className="mt-2 inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10.5px] font-medium text-muted transition active:bg-surface2 active:text-brand"
+            >
+              <BookmarkPlus className="size-3" />
+              加入复习本
+            </button>
           </article>
         );
       })}

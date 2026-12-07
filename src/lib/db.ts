@@ -2,6 +2,8 @@ import Dexie, { type Table } from 'dexie';
 import type {
   AudioCacheRecord,
   QueuedTopic,
+  ReviewItem,
+  ReviewSource,
   SessionRecord,
   StoryScene,
   StoryThread,
@@ -19,6 +21,7 @@ class SpokenEnglishDB extends Dexie {
   meta!: Table<{ key: string; value: unknown }, string>;
   storyThreads!: Table<StoryThread, string>;
   storyScenes!: Table<StoryScene, string>;
+  reviewItems!: Table<ReviewItem, number>;
 
   constructor() {
     super('spoken-english');
@@ -35,6 +38,15 @@ class SpokenEnglishDB extends Dexie {
       meta: 'key',
       storyThreads: 'id, createdAt, updatedAt',
       storyScenes: 'id, threadId, createdAt',
+    });
+    this.version(3).stores({
+      topics: 'dateKey, createdAt',
+      sessions: '++id, dateKey, topicId, createdAt, storyThreadId',
+      audioCache: 'key, createdAt',
+      meta: 'key',
+      storyThreads: 'id, createdAt, updatedAt',
+      storyScenes: 'id, threadId, createdAt',
+      reviewItems: '++id, createdAt, dedupeKey, reviewedAt',
     });
   }
 }
@@ -198,10 +210,78 @@ export async function getLatestStoryScene(threadId: string): Promise<StoryScene 
   return scenes[scenes.length - 1];
 }
 
+function reviewDedupeKey(source: ReviewSource, text: string, originalText?: string): string {
+  const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  return `${source}|${normalize(text)}|${normalize(originalText ?? '')}`;
+}
+
+export async function addReviewItem(input: {
+  text: string;
+  source: ReviewSource;
+  originalText?: string;
+  reasonZh?: string;
+  correctionType?: ReviewItem['correctionType'];
+  context?: string;
+}): Promise<{ item: ReviewItem; duplicate: boolean }> {
+  const text = input.text.trim();
+  const dedupeKey = reviewDedupeKey(input.source, text, input.originalText);
+  const existing = await db.reviewItems.where('dedupeKey').equals(dedupeKey).first();
+  if (existing) {
+    return { item: existing, duplicate: true };
+  }
+  const item: ReviewItem = {
+    text,
+    source: input.source,
+    originalText: input.originalText?.trim() || undefined,
+    reasonZh: input.reasonZh?.trim() || undefined,
+    correctionType: input.correctionType,
+    context: input.context?.trim() || undefined,
+    dedupeKey,
+    createdAt: Date.now(),
+    reviewCount: 0,
+  };
+  const id = await db.reviewItems.add(item);
+  return { item: { ...item, id }, duplicate: false };
+}
+
+export async function listReviewItems(): Promise<ReviewItem[]> {
+  return db.reviewItems.orderBy('createdAt').reverse().toArray();
+}
+
+export async function toggleReviewItemReviewed(id: number): Promise<void> {
+  const item = await db.reviewItems.get(id);
+  if (!item) return;
+  if (item.reviewedAt) {
+    await db.reviewItems.put({ ...item, reviewedAt: undefined });
+  } else {
+    await db.reviewItems.put({
+      ...item,
+      reviewedAt: Date.now(),
+      reviewCount: item.reviewCount + 1,
+    });
+  }
+}
+
+export async function deleteReviewItem(id: number): Promise<void> {
+  await db.reviewItems.delete(id);
+}
+
+export async function clearReviewItems(): Promise<void> {
+  await db.reviewItems.clear();
+}
+
 export async function clearAllData(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.topics, db.sessions, db.audioCache, db.meta, db.storyThreads, db.storyScenes],
+    [
+      db.topics,
+      db.sessions,
+      db.audioCache,
+      db.meta,
+      db.storyThreads,
+      db.storyScenes,
+      db.reviewItems,
+    ],
     async () => {
       await Promise.all([
         db.topics.clear(),
@@ -210,6 +290,7 @@ export async function clearAllData(): Promise<void> {
         db.meta.clear(),
         db.storyThreads.clear(),
         db.storyScenes.clear(),
+        db.reviewItems.clear(),
       ]);
     },
   );

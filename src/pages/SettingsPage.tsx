@@ -325,7 +325,7 @@ export function SettingsPage() {
           清除本地数据并重置
         </button>
         <p className="mt-2.5 text-[11px] leading-5 text-muted">
-          会删除 IndexedDB 里的练习记录、话题和语音缓存，以及浏览器里的偏好设置；不会删除 COS 上已生成的图片。
+          会删除 IndexedDB 里的练习记录、话题、故事、复习本和语音缓存，以及浏览器里的偏好设置；不会删除 COS 上已生成的图片。
         </p>
       </Section>
 
