@@ -96,6 +96,14 @@ PUBLIC_ORIGIN=http://localhost:5173
 
 完整模板见 `.env.example`。服务端启动时校验必填项；生产环境必须配置访问口令和 session secret。
 
+首次运行或更新内置场景图片后，执行一次：
+
+```bash
+npm run upload:scenes
+```
+
+它会把 `assets/scenes/` 下的源图压缩为 WebP、上传到 COS `scenes/builtin/`，并生成 `src/data/scenes.generated.ts`。前端运行时只使用 COS URL，`assets/scenes/` 不参与构建。
+
 ---
 
 ## 模型调用说明（服务端）
@@ -106,7 +114,7 @@ PUBLIC_ORIGIN=http://localhost:5173
 | --- | --- | --- |
 | 文本 / 纠错 / 话题 / 故事 | DeepSeek | `deepseek-flash`（V4.1 Flash） |
 | 图片生成 | CobabaAi | `gpt-image-2` |
-| 图片存储 | 腾讯云 COS | `story-scenes/...` |
+| 内置场景 / 生成图存储 | 腾讯云 COS | `scenes/builtin/...`、`story-scenes/...` |
 | ASR / TTS | MiMo | `mimo-v2.5-asr` / `mimo-v2.5-tts` |
 
 前端只调用同源 `/api/*`，由 `server/` 负责鉴权、模型适配、图片任务和 COS 上传。

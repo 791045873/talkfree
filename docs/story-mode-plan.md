@@ -530,7 +530,7 @@ sharp 压缩为 WebP
 - 后端生成图片后压缩为 WebP，长边 1200-1600px；
 - 上传腾讯云 COS，Key 建议：`story-scenes/{yyyy}/{mm}/{threadId}/{sceneId}.webp`；
 - 前端 `StoryScene` 保存：
-  - `imageUrl`：内置图用 `/scenes/...`，生成图用 COS 公网 URL；
+  - `imageUrl`：内置图和生成图都使用 COS 公网 URL；
   - `imageKey`：COS Key，便于后续删除/迁移；
   - `prompt`、`referenceSceneIds`、`createdAt`。
 - 不再把生成图片的二进制存进 IndexedDB；只有图片 URL 和少量元数据。
@@ -558,7 +558,7 @@ interface StoryScene {
   threadId: string;
   source: 'builtin' | 'generated';
   builtinSceneId?: string;
-  /** 内置图：/scenes/...；生成图：腾讯云 COS 公网 URL */
+  /** 内置图和生成图都使用腾讯云 COS 公网 URL */
   imageUrl: string;
   /** 生成图在 COS 的 Key，便于删除/迁移；内置图为空 */
   imageKey?: string;
@@ -604,13 +604,14 @@ interface SessionRecord {
 
 ## 8. 图片资产
 
-`scenes/` 目录已有 16 张图片。上线前需要：
+`assets/scenes/` 目录已有 16 张源图。运行 `npm run upload:scenes` 后：
 
-1. **去掉「AI生成」水印**：公交站、厨房、地铁、沙滩、运动会等右下角有明显水印。
-2. **统一比例**：建议 3:2。
-3. **压缩为 WebP**：长边 1200-1600px，单张 ≤ 250KB。
-4. **去除 EXIF 元数据**。
-5. **补 `alt_zh`**：无障碍描述。
+1. 用 sharp 统一为 3:2、WebP、长边 1536px，并去除 EXIF；
+2. 上传到 COS 的 `scenes/builtin/<id>.webp`；
+3. 自动生成 `src/data/scenes.generated.ts`，前端使用 COS URL；
+4. `assets/scenes/` 只作为源文件，不参与前端构建。
+
+上线前还需要人工处理部分图片右下角的「AI生成」水印。
 
 元数据极简：
 
@@ -714,7 +715,7 @@ Cobaba 生成结果 URL 有效期约 2 小时，后端必须下载后转存/压�
 
 | 阶段 | 内容 | 产出 |
 | --- | --- | --- |
-| S0 | 图片资产处理：去水印、压缩、alt、元数据 | `public/scenes/` + `src/data/scenes.ts` |
+| S0 | 图片资产处理：压缩、上传 COS、生成 manifest | `assets/scenes/` + `src/data/scenes.generated.ts` |
 | S1 | 故事 Tab、选图页、预览、对话页骨架 | 能选图、进入空对话 |
 | S2 | 故事对话 API 接入、语言纠错、TTS | 完整一轮对话 |
 | S3 | 历史混排、继续聊、会话恢复 | 故事线可回看、可续聊 |

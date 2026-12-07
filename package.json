@@ -10,6 +10,7 @@
     "build:server": "npm --prefix server run build",
     "build:all": "npm run build && npm run build:server",
     "build:dict": "python3 scripts/build_dictionary.py",
+    "upload:scenes": "npm --prefix server run upload:scenes",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && npm --prefix server run typecheck"
   },

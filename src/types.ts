@@ -91,7 +91,7 @@ export interface StoryScene {
   threadId: string;
   source: 'builtin' | 'generated';
   builtinSceneId?: string;
-  /** 内置图：/scenes/...；生成图：腾讯云 COS 公网 URL */
+  /** 内置图和生成图都使用腾讯云 COS 公网 URL */
   imageUrl: string;
   /** 生成图在 COS 的 Key，便于删除/迁移 */
   imageKey?: string;

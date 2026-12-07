@@ -642,6 +642,11 @@ Cobaba GET /v1/api/result?id=<taskId>
 
 ### 6.5 腾讯云 COS 存储
 
+COS 同时存放两类图片：
+
+- 内置场景图：`scenes/builtin/<sceneId>.webp`，由 `npm run upload:scenes` 上传；
+- 下一幕生成图：`story-scenes/<yyyy>/<mm>/<threadId>/<sceneId>.webp`，由图片任务上传。
+
 参考实现：上级目录 `bilibili-downloader-core` 的：
 
 - `packages/adapters/src/cos/cos-client.ts`
