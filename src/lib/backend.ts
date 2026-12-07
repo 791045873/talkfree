@@ -2,6 +2,11 @@ import type { CorrectionResult, TopicDraft } from '../types';
 import { getTtsBlob, putTtsBlob } from './db';
 import { ttsCacheKey } from './utils';
 
+const appBase = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const API_BASE = `${appBase}api`;
+
 interface BackendErrorBody {
   error?: {
     code?: string;
@@ -33,7 +38,7 @@ export function errorMessage(error: unknown): string {
 async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       ...init,
       credentials: 'include',
     });

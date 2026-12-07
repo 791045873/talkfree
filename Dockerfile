@@ -2,6 +2,9 @@
 FROM node:22-alpine AS web-build
 WORKDIR /app
 
+ARG VITE_BASE_PATH=/english/
+ENV VITE_BASE_PATH=${VITE_BASE_PATH}
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
@@ -32,7 +35,7 @@ RUN apk add --no-cache nginx supervisor curl ca-certificates tzdata
 
 WORKDIR /app
 
-COPY --from=web-build /app/dist /usr/share/nginx/html
+COPY --from=web-build /app/dist /usr/share/nginx/html/english
 COPY --from=server-build /app/server/dist /app/server/dist
 COPY --from=server-build /app/server/node_modules /app/server/node_modules
 COPY server/package.json /app/server/package.json

@@ -20,4 +20,8 @@ services:
       # 如果已有宿主机 Nginx，可设置 TALKFREE_BIND_IP=127.0.0.1，
       # 再由宿主机 Nginx 把域名反代到 127.0.0.1:18088。
       - "${TALKFREE_BIND_IP:-0.0.0.0}:${TALKFREE_HTTP_PORT:-18088}:80"
+    volumes:
+      # 当前项目没有服务端数据库；这里持久化图片任务临时目录，
+      # 未来若增加 SQLite/其他数据库，统一放在 ./data/ 下。
+      - ./data/server-tmp:/app/server/tmp
     stop_grace_period: 20s

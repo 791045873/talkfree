@@ -6,6 +6,7 @@ dist
 server/node_modules
 server/dist
 server/tmp
+data
 assets
 docs
 .cache

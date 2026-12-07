@@ -4,6 +4,8 @@
 
 **在线体验**：<https://talk-pal-free.vercel.app/>
 
+**当前自部署**：<https://lbmang.com/english/>
+
 - 技术栈：Vite + React 18 + TypeScript + Tailwind CSS 3
 - 本地服务：Node.js + Fastify + TypeScript
 - 存储：IndexedDB（Dexie）+ localStorage；生成图片存腾讯云 COS
@@ -45,7 +47,7 @@ npm run build:server
 
 ### Docker 部署
 
-镜像内包含 Nginx + Node，宿主机只需映射一个独占端口（默认 `18088`），不会和已有项目的 Nginx 配置冲突：
+镜像内包含 Nginx + Node，宿主机只需映射一个独占端口（默认 `18088`），应用挂在 `/english/` 路径下，不会和已有项目的 Nginx 配置冲突：
 
 ```bash
 docker compose build

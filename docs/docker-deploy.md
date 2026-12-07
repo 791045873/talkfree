@@ -21,6 +21,27 @@
 
 宿主机只负责把容器 `80` 端口映射到一个**独占端口**，例如 `18088`。
 
+## 1.1 生产挂载路径
+
+这个服务部署在域名下的 `/english/`：
+
+- 前端静态资源：`/english/assets/...`
+- 页面入口：`/english/`
+- API：`/english/api/...`
+- 本地词典：`/english/dict/...`
+
+镜像构建时默认使用 `VITE_BASE_PATH=/english/`，容器内 Nginx 也按 `/english/` 配置。
+
+## 1.2 服务器目录约定
+
+- 代码：`/opt/talkfree`
+- 环境变量：`/opt/talkfree/.env`（`chmod 600`）
+- 持久化目录：`/opt/talkfree/data`
+  - 当前项目没有服务端数据库；
+  - 图片在腾讯云 COS，浏览器数据在 IndexedDB；
+  - `data/server-tmp` 挂载到容器 `/app/server/tmp`，用于图片任务临时文件；
+  - 未来如果增加 SQLite 等数据库，统一放到 `/opt/talkfree/data/db`。
+
 ## 2. 避免与已有项目冲突
 
 - 容器内 Nginx 监听 `80`，但只在容器网络内，不直接占用宿主机 `80/443`。
@@ -88,7 +109,7 @@ curl http://127.0.0.1:18088/healthz
 访问：
 
 ```text
-http://服务器IP:18088/
+http://服务器IP:18088/english/
 ```
 
 如果 `18088` 已被占用，换一个端口：
@@ -103,43 +124,45 @@ TALKFREE_HTTP_PORT=28088 docker compose up -d
 TALKFREE_HTTP_PORT=18088
 ```
 
-## 5. 可选：宿主机 Nginx 反代 + HTTPS
+## 5. 宿主机 Nginx 反代 + HTTPS（本服务器方案）
 
 如果宿主机已有 Nginx，推荐把容器绑定到本机回环地址：
 
 ```env
 TALKFREE_BIND_IP=127.0.0.1
 TALKFREE_HTTP_PORT=18088
-PUBLIC_ORIGIN=https://talkfree.example.com
+PUBLIC_ORIGIN=https://lbmang.com
 ```
 
-宿主机 Nginx 增加一个独立 server block：
+在**已有的** `lbmang.com` 443 server block 中增加两个 location（不要新建同名 server block）：
 
 ```nginx
-server {
-    listen 443 ssl http2;
-    server_name talkfree.example.com;
+location = /english {
+    return 301 /english/;
+}
 
-    ssl_certificate     /path/to/fullchain.pem;
-    ssl_certificate_key /path/to/privkey.pem;
+location /english/ {
+    proxy_pass http://127.0.0.1:18088;
+    proxy_http_version 1.1;
 
-    location / {
-        proxy_pass http://127.0.0.1:18088;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
 
-        # 下一幕图片生成可能接近 3 分钟
-        proxy_read_timeout 600s;
-        proxy_send_timeout 600s;
-        client_max_body_size 20m;
-    }
+    # 下一幕图片生成可能接近 3 分钟
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+    client_max_body_size 20m;
 }
 ```
 
-容器内 Nginx 仍然负责静态资源和 `/api` 反代，宿主机 Nginx 只做 TLS / 域名入口。
+`proxy_pass` 不带 URI，保留 `/english/...` 路径，容器内 Nginx 再处理：
+
+- `/english/` → 前端静态资源
+- `/english/api/...` → Node `/api/...`
+
+容器内 Nginx 仍然负责静态资源和 API 反代，宿主机 Nginx 只做 TLS / 域名入口。
 
 ## 6. 常用运维命令
 
@@ -198,4 +221,38 @@ TALKFREE_HTTP_PORT=28088 docker compose up -d
 ```bash
 docker compose exec talkfree nginx -t
 curl http://127.0.0.1:18088/healthz
+```
+
+---
+
+## 9. 当前服务器部署（lbmang.com）
+
+已按以下方式部署：
+
+| 项 | 值 |
+| --- | --- |
+| 对外地址 | `https://lbmang.com/english/` |
+| 代码目录 | `/opt/talkfree` |
+| 环境变量 | `/opt/talkfree/.env`（`chmod 600`） |
+| 持久化目录 | `/opt/talkfree/data` |
+| 图片临时目录 | `/opt/talkfree/data/server-tmp` → 容器 `/app/server/tmp` |
+| 镜像 | `talkfree:2026-12-07` |
+| 容器 | `talkfree-app` |
+| 容器监听 | `127.0.0.1:18088 → 容器 80` |
+| 宿主机 Nginx | `lbmang.com` 443 server block 内增加 `/english/` location |
+| 现有项目 | 根路径 `/` 仍代理到 `127.0.0.1:3000`，不受影响 |
+
+当前项目没有服务端数据库：练习记录、故事、复习本在浏览器 IndexedDB；图片在腾讯云 COS。`/opt/talkfree/data` 预留为未来数据库和临时文件目录。
+
+宿主机 Nginx 变更前会备份为：
+
+```text
+/etc/nginx/conf.d/lbmang.conf.bak-YYYYMMDDHHMMSS
+```
+
+检查：
+
+```bash
+curl -I https://lbmang.com/english/
+curl https://lbmang.com/english/api/health
 ```
