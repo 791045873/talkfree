@@ -256,3 +256,36 @@ curl http://127.0.0.1:18088/healthz
 curl -I https://lbmang.com/english/
 curl https://lbmang.com/english/api/health
 ```
+
+### 9.1 本服务器更新方式
+
+这台服务器无法直连 Docker Hub，且没有 `docker compose` 插件。更新时在本地构建并传输镜像：
+
+```bash
+# 本地构建
+docker compose build
+
+# 传到服务器并加载
+docker save talkfree:latest | gzip -1 | \
+  ssh -i ~/.ssh/txy_ssh.pem ubuntu@1.14.45.21 'gunzip | docker load'
+
+# 服务器上重打 tag / 重建容器
+ssh -i ~/.ssh/txy_ssh.pem ubuntu@1.14.45.21 '
+  docker tag talkfree:latest talkfree:2026-12-07 &&
+  docker rm -f talkfree-app &&
+  docker run -d --name talkfree-app --restart unless-stopped --init \
+    --stop-timeout 20 \
+    --env-file /opt/talkfree/.env \
+    -e NODE_ENV=production -e PORT=8787 -e TZ=Asia/Shanghai \
+    -e PUBLIC_ORIGIN=https://lbmang.com \
+    -p 127.0.0.1:18088:80 \
+    -v /opt/talkfree/data/server-tmp:/app/server/tmp \
+    talkfree:2026-12-07
+'
+```
+
+宿主机 Nginx 当前不是 systemd 服务，重载使用：
+
+```bash
+sudo nginx -t && sudo nginx -s reload
+```
