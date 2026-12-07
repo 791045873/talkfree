@@ -29,7 +29,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
       throw new AppError(401, 'invalid_password', '访问口令不正确。');
     }
     resetLoginRateLimit(request);
-    setSessionCookie(reply);
+    setSessionCookie(reply, request.protocol === 'https');
     return { ok: true };
   });
 

@@ -43,6 +43,17 @@ npm run build
 npm run build:server
 ```
 
+### Docker 部署
+
+镜像内包含 Nginx + Node，宿主机只需映射一个独占端口（默认 `18088`），不会和已有项目的 Nginx 配置冲突：
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+完整说明见 `docs/docker-deploy.md`。
+
 > 如果 `npm install` 后缺少 `vite` / `tailwindcss`（某些机器全局配置了 `omit=dev`），执行：
 > `npm install --include=dev`
 

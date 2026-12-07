@@ -18,6 +18,7 @@ const app = Fastify({
     level: config.isProduction ? 'info' : 'debug',
   },
   bodyLimit: 2 * 1024 * 1024,
+  trustProxy: true,
 });
 
 await app.register(multipart, {

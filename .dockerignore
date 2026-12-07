@@ -1,0 +1,16 @@
+.git
+.gitignore
+.github
+node_modules
+dist
+server/node_modules
+server/dist
+server/tmp
+assets
+docs
+.cache
+*.log
+.env
+.env.*
+!.env.example
+scenes

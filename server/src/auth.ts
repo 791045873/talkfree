@@ -38,11 +38,11 @@ export function resetLoginRateLimit(request: FastifyRequest): void {
   loginAttempts.delete(clientIp(request));
 }
 
-export function setSessionCookie(reply: FastifyReply): void {
+export function setSessionCookie(reply: FastifyReply, secure: boolean): void {
   reply.setCookie(SESSION_COOKIE, 'ok', {
     signed: true,
     httpOnly: true,
-    secure: config.isProduction,
+    secure,
     sameSite: 'lax',
     path: '/',
     maxAge: config.sessionTtlDays * 24 * 60 * 60,
@@ -67,6 +67,11 @@ function checkOrigin(request: FastifyRequest): void {
 
   const allowed = new Set<string>();
   if (config.publicOrigin) allowed.add(config.publicOrigin);
+  const host = request.headers.host;
+  if (host) {
+    allowed.add(`http://${host}`);
+    allowed.add(`https://${host}`);
+  }
   if (!config.isProduction) {
     allowed.add('http://localhost:5173');
     allowed.add('http://127.0.0.1:5173');
