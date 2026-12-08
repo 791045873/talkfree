@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BookMarked, BookOpen, History, Lightbulb, Settings2, Speech, type LucideIcon } from 'lucide-react';
-import type { Route } from '../hooks/useHashRoute';
+import type { Route } from '../hooks/useAppRoute';
 import { classNames } from '../lib/utils';
 
 const ITEMS: { route: Route; label: string; icon: LucideIcon }[] = [

@@ -289,3 +289,34 @@ ssh -i ~/.ssh/txy_ssh.pem ubuntu@1.14.45.21 '
 ```bash
 sudo nginx -t && sudo nginx -s reload
 ```
+
+## 10. History 路由（无 Hash）
+
+前端已从 Hash 路由改为 History API：
+
+```text
+/english/             今日
+/english/practice     练习
+/english/story        故事
+/english/history      历史
+/english/review       复习
+/english/settings     设置
+```
+
+刷新深层链接时，请求会先到容器内 Nginx：
+
+```nginx
+location /english/ {
+    try_files $uri $uri/ /english/index.html;
+}
+```
+
+因此 `/english/practice` 等路径会回退到 `index.html`，由前端路由接管。
+
+**Nginx 不需要额外调整**：
+
+- 容器内 Nginx 已有 `try_files` SPA 回退；
+- 宿主机 Nginx 的 `/english/` location 使用 `proxy_pass` 保留路径；
+- `/english/api/...` 仍然单独代理到 Node。
+
+旧版 `#/practice` 之类的链接会在首次加载时自动替换成 `/english/practice`。

@@ -12,7 +12,7 @@ import { CorrectionsPanel } from '../components/CorrectionsPanel';
 import { ReplyCard } from '../components/ReplyCard';
 import { TopicFilter } from '../components/TopicFilter';
 import { useStickyBleed } from '../hooks/useStickyBleed';
-import type { Route } from '../hooks/useHashRoute';
+import type { Route } from '../hooks/useAppRoute';
 
 interface HistoryPageProps {
   navigate: (route: Route) => void;

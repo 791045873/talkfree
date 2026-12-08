@@ -11,7 +11,7 @@ import { TopicCard } from '../components/TopicCard';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { Info } from 'lucide-react';
-import type { Route } from '../hooks/useHashRoute';
+import type { Route } from '../hooks/useAppRoute';
 
 interface TodayPageProps {
   navigate: (route: Route) => void;

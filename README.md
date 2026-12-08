@@ -358,7 +358,7 @@ localStorage 只存设置：音色、主题、自动播放、引导开关。
    ├─ data/
    │  └─ topics.ts             # 24 个内置兜底话题 + 风格示例
    ├─ hooks/
-   │  ├─ useHashRoute.ts       # #/today | #/practice | #/history | #/settings
+   │  ├─ useAppRoute.ts       # /english/today | /english/practice | /english/history ...
    │  ├─ usePractice.tsx       # App 级练习流程（切换页面不中断 ASR/LLM）
    │  ├─ usePronunciation.ts   # 浏览器语音合成（词典发音）
    │  ├─ useRecorder.ts        # MediaRecorder + 权限 + 计时 + 自动停止

@@ -6,7 +6,7 @@ import { SelectionReviewButton } from './components/SelectionReviewButton';
 import { SettingsProvider } from './hooks/useSettings';
 import { AuthProvider } from './hooks/useAuth';
 import { PracticeProvider } from './hooks/usePractice';
-import { useHashRoute } from './hooks/useHashRoute';
+import { useAppRoute } from './hooks/useAppRoute';
 import { TodayPage } from './pages/TodayPage';
 import { PracticePage } from './pages/PracticePage';
 import { StoryPage } from './pages/StoryPage';
@@ -15,7 +15,7 @@ import { ReviewPage } from './pages/ReviewPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
-  const { route, navigate } = useHashRoute();
+  const { route, navigate } = useAppRoute();
 
   return (
     <SettingsProvider>

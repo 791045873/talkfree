@@ -20,7 +20,7 @@ import { OpeningHint } from '../components/OpeningHint';
 import { EmptyState } from '../components/EmptyState';
 import { HoldToTalk } from '../components/HoldToTalk';
 import { classNames } from '../lib/utils';
-import type { Route } from '../hooks/useHashRoute';
+import type { Route } from '../hooks/useAppRoute';
 
 interface PracticePageProps {
   navigate: (route: Route) => void;
